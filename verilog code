@@ -1,0 +1,77 @@
+
+
+module digital_stopwatch (
+    input wire clk,          // 50 MHz FPGA clock
+    input wire reset,        // Reset stopwatch
+    input wire start_stop,   // Start / Stop button
+
+    output reg [5:0] minutes,
+    output reg [5:0] seconds,
+    output reg [9:0] milliseconds
+);
+
+    parameter CLK_FREQ = 50000000;
+
+    reg running;
+    reg [25:0] clk_count;
+    reg start_stop_d;
+
+    // Detect rising edge of start_stop button
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            start_stop_d <= 1'b0;
+            running      <= 1'b0;
+        end
+        else begin
+            start_stop_d <= start_stop;
+
+            // Toggle stopwatch on button press
+            if (start_stop && !start_stop_d)
+                running <= ~running;
+        end
+    end
+
+
+    // Stopwatch counter
+    always @(posedge clk or posedge reset) begin
+        if (reset) begin
+            clk_count   <= 0;
+            milliseconds <= 0;
+            seconds      <= 0;
+            minutes      <= 0;
+        end
+        else if (running) begin
+
+            // Generate 1 millisecond tick
+            if (clk_count < (CLK_FREQ / 1000) - 1) begin
+                clk_count <= clk_count + 1;
+            end
+            else begin
+                clk_count <= 0;
+
+                // Count milliseconds
+                if (milliseconds < 999) begin
+                    milliseconds <= milliseconds + 1;
+                end
+                else begin
+                    milliseconds <= 0;
+
+                    // Count seconds
+                    if (seconds < 59) begin
+                        seconds <= seconds + 1;
+                    end
+                    else begin
+                        seconds <= 0;
+
+                        // Count minutes
+                        if (minutes < 59)
+                            minutes <= minutes + 1;
+                        else
+                            minutes <= 0;
+                    end
+                end
+            end
+        end
+    end
+
+endmodule
